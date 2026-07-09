@@ -1,0 +1,43 @@
+import Employee from "../models/Employee.js";
+import Department from "../models/Department.js";
+import sequelize from "../config/dbConnection.js";
+import { successResponse } from "../utils/response.js";
+
+export const getStats = async (req, res, next) => {
+  try {
+    // total employees
+    const totalEmployees = await Employee.count();
+
+    // total departments
+    const totalDepartments = await Department.count();
+
+    // average salary
+    const avgSalaryResult = await Employee.findOne({
+      attributes: [
+        [sequelize.fn("AVG", sequelize.col("salary")), "avgSalary"],
+      ],
+      raw: true,
+    });
+
+    const avgSalary = avgSalaryResult?.avgSalary || 0;
+
+    // highest salary
+    const maxSalaryResult = await Employee.findOne({
+      attributes: [
+        [sequelize.fn("MAX", sequelize.col("salary")), "maxSalary"],
+      ],
+      raw: true,
+    });
+
+    const maxSalary = maxSalaryResult?.maxSalary || 0;
+
+    return successResponse(res, {
+      totalEmployees,
+      totalDepartments,
+      avgSalary: Number(avgSalary),
+      maxSalary: Number(maxSalary),
+    }, "Dashboard stats fetched");
+  } catch (err) {
+    next(err);
+  }
+};

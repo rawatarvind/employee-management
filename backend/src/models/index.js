@@ -18,15 +18,6 @@ Employee.belongsTo(Department, {
   foreignKey: "departmentId"
 });
 
-// User → Employee (1:1)
-User.hasOne(Employee, {
-  foreignKey: "userId",
-  onDelete: "CASCADE"
-});
-
-Employee.belongsTo(User, {
-  foreignKey: "userId"
-});
 
 /* =========================
    EXPORT MODELS

@@ -1,21 +1,31 @@
-# Dependencies
-node_modules/
-backend/node_modules/
+# Node modules
 frontend/node_modules/
+backend/node_modules/
 
 # Environment files
 .env
 backend/.env
 frontend/.env
 
-# Build output
-dist/
-build/
-coverage/
+# Build files
+frontend/dist/
+frontend/build/
 
 # Logs
 *.log
+logs/
 
-# OS files
+# IDE
+.vscode/
+.idea/
+
+# OS
 .DS_Store
 Thumbs.db
+
+# Kubernetes secrets (if containing real credentials)
+k8s/postgres-secret.yaml
+
+# npm
+package-lock.json
+npm-debug.log*

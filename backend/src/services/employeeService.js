@@ -1,69 +1,71 @@
-import Employee from "../models/Employee.js";
-import Department from "../models/Department.js";
+import { Op } from "sequelize";
+import { Employee, Department } from "../models/index.js";
 
+/* =========================
+   CREATE EMPLOYEE
+========================= */
 export const createEmployee = async (data) => {
-  const { name, email, phone, salary, departmentId } = data;
-
-  const existing = await Employee.findOne({
-    where: { email },
-  });
-
-  if (existing) {
-    throw new Error("Employee already exists");
-  }
-
-  const department = await Department.findByPk(departmentId);
+  const department = await Department.findByPk(data.departmentId);
 
   if (!department) {
     throw new Error("Department not found");
   }
 
-  return await Employee.create({
-    name,
-    email,
-    phone,
-    salary,
-    departmentId,
-  });
-};
-
-export const getEmployees = async () => {
-  return await Employee.findAll({
-    include: [
-      {
-        model: Department,
-        as: "department",
-        attributes: ["id", "name"],
-      },
-    ],
-    order: [["id", "ASC"]],
-  });
-};
-
-export const getEmployeeById = async (id) => {
-  return await Employee.findByPk(id, {
-    include: [
-      {
-        model: Department,
-        as: "department",
-        attributes: ["id", "name"],
-      },
-    ],
-  });
-};
-
-export const updateEmployee = async (id, data) => {
-  const employee = await Employee.findByPk(id);
-
-  if (!employee) {
-    throw new Error("Employee not found");
-  }
-
-  await employee.update(data);
+  const employee = await Employee.create(data);
 
   return employee;
 };
 
+/* =========================
+   GET EMPLOYEES
+========================= */
+export const getEmployees = async (query) => {
+  const page = parseInt(query.page) || 1;
+  const limit = parseInt(query.limit) || 10;
+  const offset = (page - 1) * limit;
+
+  const search = query.search || "";
+  const departmentId = query.departmentId;
+
+  const whereClause = {};
+
+  if (search) {
+    whereClause[Op.or] = [
+      { name: { [Op.iLike]: `%${search}%` } },
+      { email: { [Op.iLike]: `%${search}%` } },
+    ];
+  }
+
+  if (departmentId) {
+    whereClause.departmentId = departmentId;
+  }
+
+  const { rows, count } = await Employee.findAndCountAll({
+    where: whereClause,
+    include: [
+      {
+        model: Department,
+      },
+    ],
+    limit,
+    offset,
+    order: [["id", "DESC"]],
+  });
+
+  return {
+    employees: rows,
+    pagination: {
+      totalRecords: count,
+      totalPages: Math.ceil(count / limit),
+      currentPage: page,
+      limit,
+    },
+  };
+};
+
+/* =========================
+   DELETE EMPLOYEE
+========================= */
 export const deleteEmployee = async (id) => {
   const employee = await Employee.findByPk(id);
 
@@ -72,4 +74,6 @@ export const deleteEmployee = async (id) => {
   }
 
   await employee.destroy();
+
+  return true;
 };
